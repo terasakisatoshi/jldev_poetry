@@ -1,4 +1,7 @@
-FROM julia:1.10-bookworm
+FROM julia:1.10-bookworm AS julia-runtime
+FROM python:3.11.18-slim-bookworm@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1
+COPY --from=julia-runtime /usr/local/julia /usr/local/julia
+ENV PATH=/usr/local/julia/bin:$PATH
 
 # create user with a home directory
 ARG NB_USER=jovyan
@@ -16,11 +19,6 @@ USER root
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y \
     build-essential \
-    python3 \
-    python3-dev \
-    python3-distutils \
-    python3-venv \
-    python3-pip \
     curl \
     ca-certificates \
     git \
@@ -39,7 +37,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y \
     apt-get clean && rm -rf /var/cache/apt/archives/* /var/lib/apt/lists/* # clean up
 
 ENV PATH=${HOME}/.local/bin:${PATH}
-RUN python3 -c 'import sys; assert sys.version_info[:2] == (3, 11)' && \
+RUN python3 -c 'import sys; assert (3, 11, 5) <= sys.version_info[:3] < (3, 12), sys.version' && \
     curl -fsSL https://install.python-poetry.org -o /tmp/install-poetry.py && \
     python3 /tmp/install-poetry.py --version 1.8.3 && rm /tmp/install-poetry.py
 
